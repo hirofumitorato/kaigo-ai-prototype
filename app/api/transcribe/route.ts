@@ -1,0 +1,28 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { openai } from '@/lib/openai';
+
+export async function POST(req: NextRequest) {
+  try {
+    const formData = await req.formData();
+    const audioFile = formData.get('audio') as File;
+
+    if (!audioFile) {
+      return NextResponse.json({ error: '音声ファイルが見つかりません' }, { status: 400 });
+    }
+
+    if (audioFile.size > 20 * 1024 * 1024) {
+      return NextResponse.json({ error: 'ファイルサイズが20MBを超えています' }, { status: 400 });
+    }
+
+    const transcription = await openai.audio.transcriptions.create({
+      file: audioFile,
+      model: 'whisper-1',
+      language: 'ja',
+    });
+
+    return NextResponse.json({ text: transcription.text });
+  } catch (error) {
+    console.error('Transcribe error:', error);
+    return NextResponse.json({ error: '音声の文字起こしに失敗しました。もう一度お試しください。' }, { status: 500 });
+  }
+}
